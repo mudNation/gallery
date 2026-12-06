@@ -1,0 +1,160 @@
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 5rem;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 2.5rem;
+}
+
+/* The logo has dark lettering, so it sits on a white badge */
+.logo {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0.35rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.page-head p,
+.empty {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Up to three images tiled into one cover */
+.mosaic {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.mosaic img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.mosaic img:first-child {
+  grid-row: 1 / -1;
+}
+
+.mosaic-1 img:first-child {
+  grid-column: 1 / -1;
+}
+
+.mosaic-2 img:nth-child(2) {
+  grid-row: 1 / -1;
+}
+
+.card:hover .mosaic,
+.card:focus-visible .mosaic {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 45px rgba(0, 0, 0, 0.5);
+}
+
+.card:hover .mosaic img {
+  transform: scale(1.06);
+}
+
+.card:focus-visible {
+  outline: none;
+}
+
+.card:focus-visible .mosaic {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.play svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0.9rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  fill: #111;
+}
+
+.card:hover .play,
+.card:focus-visible .play {
+  opacity: 1;
+}
+
+.card-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0.25rem 0;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.card-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}

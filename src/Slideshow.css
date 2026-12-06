@@ -1,0 +1,439 @@
+.show {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  color: #fff;
+  animation: show-open 0.4s ease both;
+}
+
+.show.is-idle {
+  cursor: none;
+}
+
+@keyframes show-open {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Stage and slides ---------- */
+
+.show-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 1600px;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  backface-visibility: hidden;
+  will-change: transform, opacity, clip-path;
+}
+
+.slide.in {
+  z-index: 2;
+}
+
+.slide.out {
+  z-index: 1;
+}
+
+.slide-backdrop,
+.slide-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A blurred copy fills the screen so any image shape looks intentional */
+.slide-backdrop {
+  object-fit: cover;
+  filter: blur(40px) brightness(0.45) saturate(1.2);
+  transform: scale(1.2);
+}
+
+.slide-photo {
+  object-fit: contain;
+  padding: 4.5rem 5rem;
+  box-sizing: border-box;
+  filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55));
+  animation: drift 9s ease-out both;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* ---------- 1. Dissolve: cross-fade with a zoom ---------- */
+
+.slide.in.fx-dissolve {
+  animation: dissolve-in 1s ease both;
+}
+
+.slide.out.fx-dissolve {
+  animation: dissolve-out 1s ease both;
+}
+
+@keyframes dissolve-in {
+  from {
+    opacity: 0;
+    transform: scale(1.15);
+    filter: blur(12px);
+  }
+}
+
+@keyframes dissolve-out {
+  to {
+    transform: scale(0.94);
+    filter: blur(8px);
+  }
+}
+
+/* ---------- 2. Push: new slide shoves the old one aside ---------- */
+
+.slide.in.fx-push {
+  animation: push-in 0.9s cubic-bezier(0.77, 0, 0.18, 1) both;
+}
+
+.slide.out.fx-push {
+  animation: push-out 0.9s cubic-bezier(0.77, 0, 0.18, 1) both;
+}
+
+@keyframes push-in {
+  from {
+    transform: translateX(calc(var(--dir) * 100%));
+  }
+}
+
+@keyframes push-out {
+  to {
+    transform: translateX(calc(var(--dir) * -35%)) scale(0.92);
+    filter: brightness(0.35);
+  }
+}
+
+/* ---------- 3. Iris: a circle opens from the centre ---------- */
+
+.slide.in.fx-iris {
+  animation: iris-in 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.slide.out.fx-iris {
+  animation: iris-out 1s ease both;
+}
+
+@keyframes iris-in {
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+
+@keyframes iris-out {
+  to {
+    transform: scale(1.12);
+    filter: brightness(0.4);
+  }
+}
+
+/* ---------- 4. Wipe: a slanted edge sweeps across ---------- */
+
+.slide.in.fx-wipe {
+  animation: wipe-in 1s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.slide.out.fx-wipe {
+  animation: wipe-out 1s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+@keyframes wipe-in {
+  from {
+    clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%);
+  }
+}
+
+@keyframes wipe-out {
+  to {
+    transform: translateX(12%);
+    filter: brightness(0.5);
+  }
+}
+
+/* ---------- 5. Cube: the two slides are faces of a turning cube ---------- */
+
+.slide.in.fx-cube {
+  animation: cube-in 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.slide.out.fx-cube {
+  animation: cube-out 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes cube-in {
+  from {
+    transform: translateZ(-50vw) rotateY(calc(var(--dir) * 90deg)) translateZ(50vw);
+    filter: brightness(0.4);
+  }
+  to {
+    transform: translateZ(-50vw) rotateY(0deg) translateZ(50vw);
+  }
+}
+
+@keyframes cube-out {
+  from {
+    transform: translateZ(-50vw) rotateY(0deg) translateZ(50vw);
+  }
+  to {
+    transform: translateZ(-50vw) rotateY(calc(var(--dir) * -90deg)) translateZ(50vw);
+    filter: brightness(0.4);
+  }
+}
+
+/* ---------- Controls ---------- */
+
+.show-bar,
+.show-arrow {
+  z-index: 10;
+  transition: opacity 0.4s ease;
+}
+
+.show.is-idle .show-bar,
+.show.is-idle .show-arrow {
+  opacity: 0;
+}
+
+.show-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.show-top {
+  top: 0;
+  justify-content: space-between;
+  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+}
+
+.show-top h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.show-top p {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.show-fx {
+  display: inline-block;
+  margin-left: 0.75rem;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  animation: show-open 0.6s ease both;
+}
+
+.show-bottom {
+  bottom: 0;
+  justify-content: center;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+
+.show-btn {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(20, 20, 24, 0.5);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+
+.show-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: scale(1.08);
+}
+
+.show-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.show-arrow {
+  position: absolute;
+  top: 50%;
+  margin-top: -1.5rem;
+  width: 3rem;
+  height: 3rem;
+}
+
+.show-prev {
+  left: 1.25rem;
+}
+
+.show-next {
+  right: 1.25rem;
+}
+
+.show-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.show-dot {
+  position: relative;
+  width: 0.6rem;
+  height: 0.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    width 0.4s ease,
+    background 0.2s;
+}
+
+.show-dot:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.show-dot.is-current {
+  width: 3rem;
+}
+
+.show-dot span {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform-origin: left;
+  animation: dot-fill linear both paused;
+}
+
+.show-dot span.is-running {
+  animation-play-state: running;
+}
+
+@keyframes dot-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.show-btn:focus-visible,
+.show-dot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .slide-photo {
+    padding: 4.5rem 0.75rem;
+  }
+
+  .show-arrow {
+    top: auto;
+    bottom: 1.1rem;
+    margin: 0;
+  }
+}
+
+/* Visitors who ask for less motion get a plain cross-fade */
+@media (prefers-reduced-motion: reduce) {
+  .slide.in {
+    animation: show-open 0.4s ease both !important;
+  }
+
+  .slide.out,
+  .slide-photo {
+    animation: none !important;
+  }
+}
+
+/* ---------- Collection name card ---------- */
+
+.show-announce {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  pointer-events: none;
+  animation: announce 2.6s ease both;
+}
+
+.show-announce span {
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.show-announce strong {
+  font-size: clamp(2.5rem, 8vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes announce {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  20%,
+  65% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}

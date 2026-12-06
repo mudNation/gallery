@@ -1,0 +1,31 @@
+:root {
+  --bg: #0d0d11;
+  --surface: #1a1a21;
+  --text: #f3f2f5;
+  --muted: #9a98a3;
+  --accent: #ffb454;
+
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(255, 180, 84, 0.1), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(120, 130, 255, 0.1), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+code {
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
