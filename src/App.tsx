@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react'
-import { collections } from './collections'
+import { videos } from './videos'
 import Slideshow from './Slideshow'
 import './App.css'
 
 function App() {
-  const [open, setOpen] = useState<number | null>(null)
+  // The player starts by itself on the first video when the site loads
+  const [open, setOpen] = useState<number | null>(videos.length ? 0 : null)
 
-  const openCollection = (index: number) => {
+  const openVideo = (index: number) => {
     setOpen(index)
     // Must be requested straight from the click. If the browser refuses,
     // the slideshow still covers the whole window.
@@ -26,24 +27,28 @@ function App() {
           <div>
             <h1>Galleries</h1>
             <p>
-              {collections.length} collections. Pick one to start its slideshow.
+              {videos.length} {videos.length === 1 ? 'video' : 'videos'}. Pick one to play it
+              full screen.
             </p>
           </div>
         </header>
 
-        {collections.length === 0 ? (
+        {videos.length === 0 ? (
           <p className="empty">
-            No images yet. Add folders of images to <code>src/assets</code>.
+            No videos yet. Add video files to <code>src/assets</code>.
           </p>
         ) : (
           <ul className="grid">
-            {collections.map((c, i) => (
-              <li key={c.id}>
-                <button className="card" onClick={() => openCollection(i)}>
-                  <span className={`mosaic mosaic-${Math.min(c.images.length, 3)}`}>
-                    {c.images.slice(0, 3).map((src) => (
-                      <img key={src} src={src} alt="" loading="lazy" />
-                    ))}
+            {videos.map((v, i) => (
+              <li key={v.id}>
+                <button className="card" onClick={() => openVideo(i)}>
+                  <span className="cover">
+                    {v.poster ? (
+                      <img src={v.poster} alt="" />
+                    ) : (
+                      // No cover image: show a frame from a little way in
+                      <video src={`${v.src}#t=3`} muted playsInline preload="metadata" />
+                    )}
                     <span className="play" aria-hidden="true">
                       <svg viewBox="0 0 24 24">
                         <path d="M8 5l11 7-11 7z" />
@@ -51,10 +56,7 @@ function App() {
                     </span>
                   </span>
                   <span className="card-text">
-                    <span className="card-title">{c.title}</span>
-                    <span className="card-count">
-                      {c.images.length} {c.images.length === 1 ? 'image' : 'images'}
-                    </span>
+                    <span className="card-title">{v.title}</span>
                   </span>
                 </button>
               </li>
@@ -63,7 +65,7 @@ function App() {
         )}
       </main>
 
-      {open !== null && <Slideshow collections={collections} start={open} onClose={close} />}
+      {open !== null && <Slideshow videos={videos} start={open} onClose={close} />}
     </>
   )
 }

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Videos are too large for GitHub (100 MB limit); copy them to the server separately
+src/assets/*.mp4
