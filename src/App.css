@@ -101,6 +101,30 @@
   outline-offset: 4px;
 }
 
+/* A slideshow's cover tiles up to three of its images */
+.mosaic {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+}
+
+.mosaic img {
+  min-height: 0;
+}
+
+.mosaic img:first-child {
+  grid-row: 1 / -1;
+}
+
+.mosaic-1 img:first-child {
+  grid-column: 1 / -1;
+}
+
+.mosaic-2 img:nth-child(2) {
+  grid-row: 1 / -1;
+}
+
 .play {
   position: absolute;
   inset: 0;
