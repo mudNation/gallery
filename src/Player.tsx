@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import type { Item, SlideshowItem, VideoItem } from './items'
+import type { Item, VideoItem } from './items'
 import './Player.css'
 
 const TRANSITIONS = [
@@ -78,8 +78,10 @@ export default function Player({ item, onClose }: Props) {
     >
       {item.kind === 'video' ? (
         <VideoStage item={item} onClose={onClose} />
+      ) : item.kind === 'slideshow' ? (
+        <ImageStage title={item.title} images={item.images} onClose={onClose} />
       ) : (
-        <ImageStage item={item} onClose={onClose} />
+        <ImageStage title={item.title} images={[item.src]} single onClose={onClose} />
       )}
     </div>
   )
@@ -229,8 +231,14 @@ type Step = {
   fx: number
 }
 
-function ImageStage({ item, onClose }: { item: SlideshowItem; onClose: () => void }) {
-  const { images, title } = item
+type ImageStageProps = {
+  title: string
+  images: string[]
+  single?: boolean // one picture on its own: fills the screen and stays put
+  onClose: () => void
+}
+
+function ImageStage({ title, images, single = false, onClose }: ImageStageProps) {
   const count = images.length
 
   const [step, setStep] = useState<Step>({ seq: 0, index: 0, previous: null, dir: 1, fx: 0 })
@@ -301,22 +309,28 @@ function ImageStage({ item, onClose }: { item: SlideshowItem; onClose: () => voi
     <>
       <div className="show-stage" style={{ '--dir': step.dir } as CSSProperties}>
         {layers.map((l) => (
-          <div key={l.key} className={`slide ${l.role} fx-${fx.id}`}>
+          <div key={l.key} className={`slide ${l.role} fx-${fx.id}${single ? ' is-single' : ''}`}>
             <img className="slide-backdrop" src={images[l.index]} alt="" aria-hidden="true" />
             <img
               className="slide-photo"
               src={images[l.index]}
-              alt={`${title}, image ${l.index + 1} of ${count}`}
+              alt={single ? title : `${title}, image ${l.index + 1} of ${count}`}
             />
           </div>
         ))}
       </div>
 
       <TopBar title={title} onClose={onClose}>
-        {step.index + 1} / {count}
-        <span className="show-fx" key={step.seq}>
-          {fx.label}
-        </span>
+        {single ? (
+          'Picture'
+        ) : (
+          <>
+            {step.index + 1} / {count}
+            <span className="show-fx" key={step.seq}>
+              {fx.label}
+            </span>
+          </>
+        )}
       </TopBar>
 
       {count > 1 && (

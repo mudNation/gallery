@@ -32,14 +32,13 @@ function App() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   }, [])
 
-  const videoCount = items.filter((i) => i.kind === 'video').length
-  const slideshowCount = items.length - videoCount
-  const summary = [
-    videoCount > 0 && plural(videoCount, 'video'),
-    slideshowCount > 0 && plural(slideshowCount, 'slideshow'),
-  ]
-    .filter(Boolean)
-    .join(' and ')
+  const groups = [
+    { heading: 'Videos', word: 'video', list: items.filter((i) => i.kind === 'video') },
+    { heading: 'Slideshows', word: 'slideshow', list: items.filter((i) => i.kind === 'slideshow') },
+    { heading: 'Pictures', word: 'picture', list: items.filter((i) => i.kind === 'image') },
+  ].filter((g) => g.list.length > 0)
+
+  const summary = groups.map((g) => plural(g.list.length, g.word)).join(', ')
 
   return (
     <>
@@ -48,52 +47,71 @@ function App() {
           <img className="logo" src="/nccc-logo.png" alt="NCCC" width="72" height="72" />
           <div>
             <h1>Galleries</h1>
-            {items.length > 0 && <p>{summary}. Pick one to play it full screen, on repeat.</p>}
+            {items.length > 0 && <p>{summary}. Pick one to show it full screen.</p>}
           </div>
         </header>
 
         {items.length === 0 ? (
           <p className="empty">
-            Nothing here yet. Add videos, or folders of images, to <code>src/assets</code>.
+            Nothing here yet. Add videos, pictures, or folders of images to <code>src/assets</code>.
           </p>
         ) : (
-          <ul className="grid">
-            {items.map((item) => (
-              <li key={`${item.kind}:${item.id}`}>
-                <button className="card" onClick={() => openItem(item)}>
-                  {item.kind === 'video' ? (
-                    <span className="cover">
-                      {item.poster ? (
-                        <img src={item.poster} alt="" />
-                      ) : (
-                        // No cover image: show a frame from a little way in
-                        <video src={`${item.src}#t=3`} muted playsInline preload="metadata" />
-                      )}
-                      <PlayBadge />
-                    </span>
-                  ) : (
-                    <span className={`cover mosaic mosaic-${Math.min(item.images.length, 3)}`}>
-                      {item.images.slice(0, 3).map((src) => (
-                        <img key={src} src={src} alt="" loading="lazy" />
-                      ))}
-                      <PlayBadge />
-                    </span>
-                  )}
-                  <span className="card-text">
-                    <span className="card-title">{item.title}</span>
-                    <span className="card-count">
-                      {item.kind === 'video' ? 'Video' : plural(item.images.length, 'image')}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          groups.map((group) => (
+            <section key={group.heading} className="group">
+              <h2>{group.heading}</h2>
+              <ul className="grid">
+                {group.list.map((item) => (
+                  <li key={`${item.kind}:${item.id}`}>
+                    <button className="card" onClick={() => openItem(item)}>
+                      <Cover item={item} />
+                      <span className="card-text">
+                        <span className="card-title">{item.title}</span>
+                        {item.kind === 'slideshow' && (
+                          <span className="card-count">{plural(item.images.length, 'image')}</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
         )}
       </main>
 
       {open && <Player key={`${open.kind}:${open.id}`} item={open} onClose={close} />}
     </>
+  )
+}
+
+function Cover({ item }: { item: Item }) {
+  if (item.kind === 'slideshow') {
+    return (
+      <span className={`cover mosaic mosaic-${Math.min(item.images.length, 3)}`}>
+        {item.images.slice(0, 3).map((src) => (
+          <img key={src} src={src} alt="" loading="lazy" />
+        ))}
+        <PlayBadge />
+      </span>
+    )
+  }
+  if (item.kind === 'image') {
+    return (
+      <span className="cover">
+        <img src={item.src} alt="" loading="lazy" />
+      </span>
+    )
+  }
+  return (
+    <span className="cover">
+      {item.poster ? (
+        <img src={item.poster} alt="" />
+      ) : (
+        // No cover image: show a frame from a little way in
+        <video src={`${item.src}#t=3`} muted playsInline preload="metadata" />
+      )}
+      <PlayBadge />
+    </span>
   )
 }
 

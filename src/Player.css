@@ -79,6 +79,13 @@
   animation: drift 9s ease-out both;
 }
 
+/* A single picture fills the screen edge to edge and does not move */
+.slide.is-single .slide-photo {
+  padding: 0;
+  filter: none;
+  animation: none;
+}
+
 @keyframes drift {
   from {
     transform: scale(1);
