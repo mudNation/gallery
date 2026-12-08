@@ -25,7 +25,15 @@ const posters = new Map(Object.entries(posterFiles).map(([path, url]) => [baseNa
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
+// Display names, keyed by file name without the extension. A video that is
+// not listed here gets a name worked out from its file name.
+const titles: Record<string, string> = {
+  '1': 'NCCC General',
+  '2': 'Rise-NG Intro',
+}
+
 function toTitle(name: string) {
+  if (titles[name]) return titles[name]
   if (/^\d+$/.test(name)) return `Video ${name}`
   return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
