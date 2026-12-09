@@ -26,6 +26,12 @@ function App() {
     document.documentElement.requestFullscreen?.().catch(() => {})
   }
 
+  // The arrows inside the player move to the neighbouring item
+  const navigate = useCallback((item: Item) => {
+    setOpen(item)
+    window.history.replaceState(null, '', `#${encodeURIComponent(item.id)}`)
+  }, [])
+
   const close = useCallback(() => {
     setOpen(null)
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
@@ -79,7 +85,14 @@ function App() {
         )}
       </main>
 
-      {open && <Player key={`${open.kind}:${open.id}`} item={open} onClose={close} />}
+      {open && (
+        <Player
+          item={open}
+          siblings={items.filter((i) => i.kind === open.kind)}
+          onNavigate={navigate}
+          onClose={close}
+        />
+      )}
     </>
   )
 }

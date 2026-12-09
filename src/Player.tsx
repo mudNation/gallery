@@ -17,11 +17,14 @@ const IDLE_MS = 2500 // hide the controls after this long without input
 
 type Props = {
   item: Item
+  /** The items of the same kind, in gallery order: what the arrows step through. */
+  siblings: Item[]
+  onNavigate: (item: Item) => void
   onClose: () => void
 }
 
-/** Full-screen player for one item: a looping video or a looping slideshow. */
-export default function Player({ item, onClose }: Props) {
+/** Full-screen player for one item: a looping video, a looping slideshow or a picture. */
+export default function Player({ item, siblings, onNavigate, onClose }: Props) {
   const [idle, setIdle] = useState(false)
 
   useEffect(() => {
@@ -77,13 +80,58 @@ export default function Player({ item, onClose }: Props) {
       aria-label={`${item.title} player`}
     >
       {item.kind === 'video' ? (
-        <VideoStage item={item} onClose={onClose} />
+        <VideoStage
+          key={item.id}
+          item={item}
+          onStep={(dir) => onNavigate(neighbour(siblings, item, dir))}
+          canStep={siblings.length > 1}
+          onClose={onClose}
+        />
       ) : item.kind === 'slideshow' ? (
-        <ImageStage title={item.title} images={item.images} onClose={onClose} />
+        <ImageStage
+          key={item.id}
+          slides={item.images.map((src) => ({ src, title: item.title }))}
+          start={0}
+          onClose={onClose}
+        />
       ) : (
-        <ImageStage title={item.title} images={[item.src]} single onClose={onClose} />
+        // Pictures share one stage, so the arrows move between them with the
+        // animated transitions instead of reopening the player.
+        <ImageStage
+          slides={pictureSlides(siblings)}
+          start={Math.max(0, siblings.indexOf(item))}
+          pictures
+          onShow={(index) => onNavigate(siblings[index])}
+          onClose={onClose}
+        />
       )}
     </div>
+  )
+}
+
+function neighbour(list: Item[], item: Item, dir: 1 | -1) {
+  const at = list.indexOf(item)
+  return list[(at + dir + list.length) % list.length]
+}
+
+function pictureSlides(list: Item[]) {
+  return list.flatMap((i) => (i.kind === 'image' ? [{ src: i.src, title: i.title }] : []))
+}
+
+function Arrows({ onPrev, onNext, what }: { onPrev: () => void; onNext: () => void; what: string }) {
+  return (
+    <>
+      <button className="show-btn show-arrow show-prev" onClick={onPrev} aria-label={`Previous ${what}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <button className="show-btn show-arrow show-next" onClick={onNext} aria-label={`Next ${what}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </>
   )
 }
 
@@ -121,7 +169,14 @@ function clock(seconds: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-function VideoStage({ item, onClose }: { item: VideoItem; onClose: () => void }) {
+type VideoStageProps = {
+  item: VideoItem
+  canStep: boolean // false when this is the only video
+  onStep: (dir: 1 | -1) => void
+  onClose: () => void
+}
+
+function VideoStage({ item, canStep, onStep, onClose }: VideoStageProps) {
   const [playing, setPlaying] = useState(true)
   // Starts silent; the sound button (or the M key) turns it on
   const [muted, setMuted] = useState(true)
@@ -143,6 +198,8 @@ function VideoStage({ item, onClose }: { item: VideoItem; onClose: () => void })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'm') setMuted((m) => !m)
+      else if (e.key === 'ArrowRight' && canStep) onStep(1)
+      else if (e.key === 'ArrowLeft' && canStep) onStep(-1)
       else if (e.key === ' ') {
         e.preventDefault()
         setPlaying((p) => !p)
@@ -150,7 +207,7 @@ function VideoStage({ item, onClose }: { item: VideoItem; onClose: () => void })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [canStep, onStep])
 
   const seek = (to: number) => {
     const v = videoRef.current
@@ -182,6 +239,8 @@ function VideoStage({ item, onClose }: { item: VideoItem; onClose: () => void })
       <TopBar title={item.title} onClose={onClose}>
         Video, on repeat
       </TopBar>
+
+      {canStep && <Arrows onPrev={() => onStep(-1)} onNext={() => onStep(1)} what="video" />}
 
       <footer className="show-bar show-bottom">
         <button
@@ -231,19 +290,27 @@ type Step = {
   fx: number
 }
 
+type Slide = { src: string; title: string }
+
 type ImageStageProps = {
-  title: string
-  images: string[]
-  single?: boolean // one picture on its own: fills the screen and stays put
+  slides: Slide[]
+  start: number
+  /**
+   * Pictures mode: each slide is its own item. It fills the screen and stays
+   * up until an arrow is pressed, instead of advancing on a timer.
+   */
+  pictures?: boolean
+  onShow?: (index: number) => void
   onClose: () => void
 }
 
-function ImageStage({ title, images, single = false, onClose }: ImageStageProps) {
-  const count = images.length
+function ImageStage({ slides, start, pictures = false, onShow, onClose }: ImageStageProps) {
+  const count = slides.length
 
-  const [step, setStep] = useState<Step>({ seq: 0, index: 0, previous: null, dir: 1, fx: 0 })
-  const [playing, setPlaying] = useState(true)
+  const [step, setStep] = useState<Step>({ seq: 0, index: start, previous: null, dir: 1, fx: 0 })
+  const [playing, setPlaying] = useState(!pictures)
   const lastMove = useRef(0)
+  const { title } = slides[step.index]
 
   const goTo = useCallback(
     (pick: (from: number) => number, dir: 1 | -1) => {
@@ -280,19 +347,27 @@ function ImageStage({ title, images, single = false, onClose }: ImageStageProps)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') next()
       else if (e.key === 'ArrowLeft') prev()
-      else if (e.key === ' ') {
+      else if (e.key === ' ' && !pictures) {
         e.preventDefault()
         setPlaying((p) => !p)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev])
+  }, [next, prev, pictures])
 
-  // Warm the image cache
+  // Warm the image cache for the slides either side of this one
   useEffect(() => {
-    for (const src of images) new Image().src = src
-  }, [images])
+    for (const d of [1, -1]) new Image().src = slides[(step.index + d + count) % count].src
+  }, [slides, step.index, count])
+
+  // Tell the page which slide is up, so the address follows it
+  const shown = useRef(start)
+  useEffect(() => {
+    if (shown.current === step.index) return
+    shown.current = step.index
+    onShow?.(step.index)
+  }, [step.index, onShow])
 
   const fx = TRANSITIONS[step.fx]
 
@@ -309,43 +384,30 @@ function ImageStage({ title, images, single = false, onClose }: ImageStageProps)
     <>
       <div className="show-stage" style={{ '--dir': step.dir } as CSSProperties}>
         {layers.map((l) => (
-          <div key={l.key} className={`slide ${l.role} fx-${fx.id}${single ? ' is-single' : ''}`}>
-            <img className="slide-backdrop" src={images[l.index]} alt="" aria-hidden="true" />
+          <div key={l.key} className={`slide ${l.role} fx-${fx.id}${pictures ? ' is-single' : ''}`}>
+            <img className="slide-backdrop" src={slides[l.index].src} alt="" aria-hidden="true" />
             <img
               className="slide-photo"
-              src={images[l.index]}
-              alt={single ? title : `${title}, image ${l.index + 1} of ${count}`}
+              src={slides[l.index].src}
+              alt={pictures ? slides[l.index].title : `${title}, image ${l.index + 1} of ${count}`}
             />
           </div>
         ))}
       </div>
 
       <TopBar title={title} onClose={onClose}>
-        {single ? (
-          'Picture'
-        ) : (
-          <>
-            {step.index + 1} / {count}
-            <span className="show-fx" key={step.seq}>
-              {fx.label}
-            </span>
-          </>
+        {step.index + 1} / {count}
+        {count > 1 && (
+          <span className="show-fx" key={step.seq}>
+            {fx.label}
+          </span>
         )}
       </TopBar>
 
-      {count > 1 && (
-        <>
-          <button className="show-btn show-arrow show-prev" onClick={prev} aria-label="Previous image">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
-          </button>
-          <button className="show-btn show-arrow show-next" onClick={next} aria-label="Next image">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
+      {count > 1 && <Arrows onPrev={prev} onNext={next} what={pictures ? 'picture' : 'image'} />}
 
+      {count > 1 && !pictures && (
+        <>
           <footer className="show-bar show-bottom show-bottom-centered">
             <button
               className="show-btn"
@@ -355,7 +417,7 @@ function ImageStage({ title, images, single = false, onClose }: ImageStageProps)
               <PlayIcon playing={playing} />
             </button>
             <div className="show-dots">
-              {images.map((_, i) => (
+              {slides.map((_, i) => (
                 <button
                   key={i}
                   className={`show-dot${i === step.index ? ' is-current' : ''}`}
