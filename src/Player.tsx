@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import type { Item, VideoItem } from './items'
 import './Player.css'
 
@@ -13,7 +13,7 @@ const TRANSITIONS = [
 
 const SLIDE_MS = 5000 // time each image stays up while playing
 const LOCK_MS = 1000 // ignore input while a transition is still running
-const IDLE_MS = 2500 // hide the controls after this long without input
+const HIDE_MS = 4000 // controls hide again this long after the last click
 
 type Props = {
   item: Item
@@ -25,7 +25,30 @@ type Props = {
 
 /** Full-screen player for one item: a looping video, a looping slideshow or a picture. */
 export default function Player({ item, siblings, onNavigate, onClose }: Props) {
-  const [idle, setIdle] = useState(false)
+  // The controls stay hidden until the screen is clicked
+  const [controls, setControls] = useState(false)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const hideLater = useCallback(() => {
+    clearTimeout(hideTimer.current)
+    hideTimer.current = setTimeout(() => setControls(false), HIDE_MS)
+  }, [])
+
+  useEffect(() => () => clearTimeout(hideTimer.current), [])
+
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+    // Using a control keeps them up; clicking the picture or video itself
+    // shows them, or hides them again if they are already showing.
+    if ((e.target as HTMLElement).closest('button, input')) {
+      hideLater()
+    } else if (controls) {
+      clearTimeout(hideTimer.current)
+      setControls(false)
+    } else {
+      setControls(true)
+      hideLater()
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -53,28 +76,11 @@ export default function Player({ item, siblings, onNavigate, onClose }: Props) {
     }
   }, [])
 
-  // Fade the controls out when the pointer rests
-  useEffect(() => {
-    let t = setTimeout(() => setIdle(true), IDLE_MS)
-    const wake = () => {
-      setIdle(false)
-      clearTimeout(t)
-      t = setTimeout(() => setIdle(true), IDLE_MS)
-    }
-    window.addEventListener('pointermove', wake)
-    window.addEventListener('pointerdown', wake)
-    window.addEventListener('keydown', wake)
-    return () => {
-      clearTimeout(t)
-      window.removeEventListener('pointermove', wake)
-      window.removeEventListener('pointerdown', wake)
-      window.removeEventListener('keydown', wake)
-    }
-  }, [])
-
   return (
     <div
-      className={`show${idle ? ' is-idle' : ''}`}
+      className={`show${controls ? '' : ' is-idle'}`}
+      onClick={onClick}
+      onInput={hideLater}
       role="dialog"
       aria-modal="true"
       aria-label={`${item.title} player`}
@@ -229,7 +235,6 @@ function VideoStage({ item, canStep, onStep, onClose }: VideoStageProps) {
             loop
             playsInline
             preload="auto"
-            onClick={() => setPlaying((p) => !p)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           />
